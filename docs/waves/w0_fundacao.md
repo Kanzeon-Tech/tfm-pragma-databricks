@@ -82,4 +82,4 @@ mlflow_run 60f4a03bec6c46e49f19d985fa7e299b. Medições completas em `docs/measu
 
 ## Ponto de atenção para W1+
 
-O `mode: development` prefixa nomes de recursos UC: o schema virou `dev_<user>_pragma_poc`, não `pragma_poc`. Logo os scripts **não podem hardcodar** `/Volumes/workspace/pragma_poc/...`. W1 deve resolver o caminho do volume dinamicamente (via variável de ambiente injetada pelo bundle, ex.: referência `${resources.volumes.artifacts.id}` ou o `full_name` resolvido) e repassar aos `.sh` como `DATA_DIR`/`RUNS_DIR`. Caminho atual confirmado: `/Volumes/workspace/dev_<user>_pragma_poc/artifacts`.
+O `mode: development` prefixa nomes de recursos UC: o schema virou `dev_<user>_pragma_poc`, não `pragma_poc`. Logo os scripts **não podem hardcodar** `/Volumes/workspace/pragma_poc/...`. W1 deve resolver o caminho do volume dinamicamente (via variável de ambiente injetada pelo bundle, ex.: referência `${resources.volumes.artifacts.id}` ou o `full_name` resolvido) e repassar aos `.sh` como `DATA_DIR`/`RUNS_DIR`. Caminho atual confirmado: `/Volumes/workspace/dev_<user>_pragma_poc/artifacts` (o `<user>` é derivado da conta pelo Databricks).
