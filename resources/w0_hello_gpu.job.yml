@@ -1,0 +1,24 @@
+# W0 — job hello-world de GPU. Gate: confirma que ai_runtime_task provisiona
+# a A10 no Free Edition e roda um comando. Sem dependências extras (usa o
+# torch que já vem no AI Runtime v6).
+resources:
+  jobs:
+    w0_hello_gpu:
+      name: w0-hello-gpu
+      max_concurrent_runs: 1
+      tasks:
+        - task_key: hello
+          environment_key: gpu
+          ai_runtime_task:
+            experiment: ${var.experiment}
+            deployments:
+              - command_path: ${workspace.file_path}/scripts/hello_gpu.sh
+                compute:
+                  accelerator_type: GPU_1xA10
+                  accelerator_count: 1
+      environments:
+        - environment_key: gpu
+          spec:
+            # AI environment (traz torch 2.11.0, CUDA 13). O Standard (environment_version)
+            # NAO inclui torch na v6 — ver docs/waves/w0_fundacao.md, incidente do run.
+            base_environment: ${var.base_env}

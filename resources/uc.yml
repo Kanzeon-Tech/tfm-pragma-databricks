@@ -1,0 +1,18 @@
+# Recursos Unity Catalog persistentes (compute é efêmero; artefatos vivem aqui).
+# Catálogo "workspace" confirmado por `databricks catalogs list` (2025-12-21).
+# Se o Free Edition barrar criar schema/volume via bundle, cair para
+# workspace.default e anotar em docs/waves/w0_fundacao.md.
+resources:
+  schemas:
+    pragma_poc:
+      catalog_name: ${var.catalog}
+      name: ${var.schema}
+      comment: Schema da POC pragmatiq (artefatos, runs, checkpoints).
+
+  volumes:
+    artifacts:
+      catalog_name: ${var.catalog}
+      schema_name: ${resources.schemas.pragma_poc.name}
+      name: ${var.volume}
+      volume_type: MANAGED
+      comment: Dados tokenizados, checkpoints e runs/ do pragmatiq.

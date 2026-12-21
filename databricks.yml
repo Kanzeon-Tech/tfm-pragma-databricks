@@ -1,0 +1,47 @@
+# Databricks Asset Bundle — POC pragmatiq (Free Edition, 1x A10)
+# Host é endereço público da workspace, não é segredo. Credenciais ficam no
+# ~/.databrickscfg (fora do repo). Veja docs/setup-cli.md.
+bundle:
+  name: tfm-pragma-databricks
+
+variables:
+  catalog:
+    description: Catálogo Unity Catalog para artefatos persistentes.
+    default: workspace
+  schema:
+    description: Schema UC criado para a POC.
+    default: pragma_poc
+  volume:
+    description: Volume UC para dados tokenizados, checkpoints e runs/.
+    default: artifacts
+  env_version:
+    description: Versão do ambiente AI Runtime (serverless GPU).
+    default: "6"
+  base_env:
+    description: >-
+      Base environment com torch pré-instalado (AI environment). O Standard
+      (env_version) NÃO traz torch na v6. Ver docs/waves/w0_fundacao.md.
+    default: workspace-base-environments/databricks_ai_v6
+  experiment:
+    description: Experimento MLflow onde os runs de GPU são registrados.
+    default: tfm-pragma-poc
+
+artifacts:
+  code:
+    type: tgz
+    path: .
+    include:
+      - src
+    files:
+      - source: ./dist/code.tgz
+
+include:
+  - resources/*.yml
+  - resources/*.job.yml
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      host: https://dbc-6d2e4aee-3371.cloud.databricks.com
