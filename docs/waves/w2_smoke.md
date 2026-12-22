@@ -58,6 +58,19 @@ periodicamente** (não só no fim), já que o disco local morre com o compute.
 - Tokenização: 2000 users em 122s (~16 user/s).
 - `volume_path.py` resolveu o caminho corretamente.
 
+## Resultado do run corrigido (2ª tentativa — SUCCESS)
+
+Run `1037727443267852` **SUCCESS**. O fix (disco local `/tmp`, 549G) funcionou: o pipeline
+completou fim-a-fim. Medições em `docs/measurements/w2_smoke.md`.
+
+- [x] quickstart rodou fim-a-fim: tokenizer → pré-treino nano (80 steps) → embed → probe.
+- [x] wall clock: **342s** · pico VRAM: **571 MiB** · precisão bf16 AMP.
+- [x] probe AUC **0.516** vs baseline **0.405** — resultado de *pipeline*, não de qualidade
+  (80 steps/nano/2000 users não aprendem sinal; é o esperado).
+- [x] artefatos (incl. `checkpoints/last.pt`) copiados para o volume UC → base do resume (W5).
+
+### Gate da W2: PASSOU (pipeline roda; probe completa).
+
 ## Itens [VALIDAR] que esta wave fecha
 
 - Pipeline completo do pragmatiq roda na A10G — **pendente do run**.

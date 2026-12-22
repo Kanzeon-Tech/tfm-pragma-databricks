@@ -1,0 +1,10 @@
+# W3 baseline — preset medium (~94M params). Mesma receita do small (poucos steps,
+# seed fixa) para medir throughput/VRAM/loss de forma comparável.
+max_steps: 150
+warmup_steps: 20
+seed: 0
+token_budget: 16384
+grad_accum_steps: 1
+log_every: 10
+checkpoint_every_min: 5.0
+verbose: true

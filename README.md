@@ -21,8 +21,8 @@ melhor modelo. Uso pessoal, sem fins comerciais, só com dados sintéticos.
 |------|---------|--------|
 | W0 | Fundação do bundle + hello-world de GPU | ✅ concluída |
 | W1 | Preparo: `pragmatiq info`, snapshot de ambiente, persistência em volume UC | próxima |
-| W2 | Smoke test: pipeline do pragmatiq numa escala mínima | planejada |
-| W3 | Baseline: presets `small`/`medium`, maior preset que cabe na A10G | planejada |
+| W2 | Smoke test: pipeline do pragmatiq numa escala mínima | ✅ concluída |
+| W3 | Baseline: presets `small`/`medium`, maior preset que cabe na A10G | próxima |
 | W4 | Alavancas: bf16/fp32, flash-attn, batch, gradient accumulation | planejada |
 | W5 | Checkpoint e resume | planejada |
 | W6 | Avaliação (probe vs baseline) + comparação conceitual + relatório | planejada |
