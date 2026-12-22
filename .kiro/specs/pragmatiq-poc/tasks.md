@@ -34,10 +34,10 @@
 - [x] **T1.1** `src/poc/env_report.py`: coleta GPU (nome/VRAM via `torch.cuda.get_device_properties`), torch, CUDA, flash-attn importável, precisão resolvida; imprime e salva JSON no volume. _(R1.1)_ — registra no MLflow (não no volume; ver decisão no log da W1).
 - [x] **T1.2** `scripts/env_snapshot.sh`: roda `pragmatiq info` e depois `python $CODE_SOURCE_PATH/src/poc/env_report.py`. _(R1.1)_
 - [x] **T1.3** `resources/w1_preparo.job.yml`: `ai_runtime_task` com `dependencies: ["pragmatiq[train]>=1.1.0,<1.2"]` sobre o AI env (`base_environment`, torch 2.11 já presente). _(design §5.1)_
-- [ ] **T1.4** Deploy + run. **[VALIDAR]** `pip install pragmatiq[train]` passa sob a rede restrita? Registrar sucesso ou erro exato. _(R1.2, design §10)_ — **você roda**.
-- [ ] **T1.5** Registrar `docs/measurements/w1_env.md` + JSON: GPU, torch, CUDA, flash-attn (sim/não), precisão (bf16-mixed/fp32), limites de sessão/quota observados, data. — preencho com a saída do run.
-- [ ] **T1.6** Atualizar `docs/licenses.md` com versões reais resolvidas no env.
-- [x] **T1.7** `docs/waves/w1_preparo.md`: log narrativo (ambiente medido, se o install passou, limites observados, incidentes + fixes, data). _(design §1.2)_ — estrutura pronta; resultado a preencher.
+- [x] **T1.4** Deploy + run. **[VALIDAR]** `pip install pragmatiq[train]` passa sob a rede restrita? Registrar sucesso ou erro exato. _(R1.2, design §10)_ — **SIM**, instala em 6s via uv.
+- [x] **T1.5** Registrar `docs/measurements/w1_env.md` + JSON: GPU, torch, CUDA, flash-attn (sim/não), precisão (bf16-mixed/fp32), limites de sessão/quota observados, data. — feito.
+- [x] **T1.6** Atualizar `docs/licenses.md` com versões reais resolvidas no env. — torch 2.11.0, flash-attn 2.8.3, lmdb 3.0.0 confirmados.
+- [x] **T1.7** `docs/waves/w1_preparo.md`: log narrativo (ambiente medido, se o install passou, limites observados, incidentes + fixes, data). _(design §1.2)_ — preenchido com o resultado.
 
 ---
 
@@ -45,12 +45,12 @@
 
 **Gate**: quickstart rápido roda fim-a-fim; probe completa.
 
-- [ ] **T2.1** `scripts/smoke.sh`: `pragmatiq quickstart --n-users 2000 --max-steps 80`, com `runs/` apontando para o volume. _(R2.1)_
-- [ ] **T2.2** `resources/w2_smoke.job.yml` (reusa env `gpu`). _(design §8)_
-- [ ] **T2.3** Captura de pico de VRAM (`torch.cuda.max_memory_allocated` no fim do `.sh` ou via `metrics.jsonl`). _(R2.2)_
-- [ ] **T2.4** Deploy + run; confirmar que o probe roda do início ao fim. _(gate)_
-- [ ] **T2.5** Registrar `docs/measurements/w2_smoke.md`: tempo total, pico VRAM, ROC-AUC/PR-AUC do probe e do baseline, data. Comparar o tempo com a referência A100 do README (311 s) **deixando claro que é hardware diferente**.
-- [ ] **T2.6** `docs/waves/w2_smoke.md`: log narrativo da wave. _(design §1.2)_
+- [x] **T2.1** `scripts/smoke.sh`: `pragmatiq quickstart --n-users 2000 --max-steps 80`, com `runs/` apontando para o volume. _(R2.1)_ — via `cd` no volume resolvido por `volume_path.py`.
+- [x] **T2.2** `resources/w2_smoke.job.yml` (reusa env `gpu`). _(design §8)_
+- [x] **T2.3** Captura de pico de VRAM (`torch.cuda.max_memory_allocated` no fim do `.sh` ou via `metrics.jsonl`). _(R2.2)_ — via `nvidia-smi` em background (quickstart roda em subprocesso).
+- [x] **T2.4** Deploy + run; confirmar que o probe roda do início ao fim. _(gate)_ — SUCCESS na 2ª tentativa (fix do disco local); probe completou.
+- [x] **T2.5** Registrar `docs/measurements/w2_smoke.md`: tempo total, pico VRAM, ROC-AUC/PR-AUC do probe e do baseline, data. Comparar o tempo com a referência A100 do README (311 s) **deixando claro que é hardware diferente**. — feito (342s vs 311s em 8×A100; quickstart é IO-bound).
+- [x] **T2.6** `docs/waves/w2_smoke.md`: log narrativo da wave. _(design §1.2)_ — incidente FUSE/mmap + fix + resultado.
 
 ---
 
@@ -58,16 +58,16 @@
 
 **Gate**: `small` e `medium` medidos com seed fixa; maior preset que cabe identificado e justificado.
 
-- [ ] **T3.1** `configs/pretrain.small.yaml` e `pretrain.medium.yaml`: seed=0, `max_steps` curto e fixo, `token_budget` explícito, `checkpoint_every_min` para o volume. _(R3.1, design §9)_
-- [ ] **T3.2** `scripts/pretrain.sh` parametrizado por `MODEL_SIZE`/`RUN_NAME`/`DATA_DIR`/`RUNS_DIR` (env vars). _(design §5.1)_
-- [ ] **T3.3** `src/poc/measure.py`: lê `runs/<name>/metrics.jsonl` → tabela (tokens/s, pico VRAM, tempo/step, loss final+curva, n_params). _(R3.2, design §7)_
-- [ ] **T3.3b** `tests/test_measure.py`: teste unitário do parsing de `metrics.jsonl` (fixture pequena). `pytest -q` passa. _(design §1.3, §4.1)_
-- [ ] **T3.4** `resources/w3_baseline.job.yml`: tasks `small` e `medium` (rodadas sequenciais, `max_concurrent_runs: 1`). _(R3.1)_
-- [ ] **T3.5** Rodar `small`; registrar medições.
-- [ ] **T3.6** Rodar `medium`; registrar medições.
-- [ ] **T3.7** `configs/pretrain.large.yaml` + rodar `large` **só se** small/medium couberem com folga. Se OOM, registrar o OOM como medição. _(premissa aprovada)_
-- [ ] **T3.8** `docs/measurements/w3_baseline.md`: tabela por preset + conclusão do maior preset que cabe, justificada por memória (params + otimizador + ativações), `token_budget` e comprimento de sequência. Definir explicitamente a unidade de tokens/s. _(R3.3)_
-- [ ] **T3.9** `docs/waves/w3_baseline.md`: log narrativo da wave. _(design §1.2)_
+- [x] **T3.1** `configs/pretrain.small.yaml` e `pretrain.medium.yaml`: seed=0, `max_steps` curto e fixo, `token_budget` explícito, `checkpoint_every_min` para o volume. _(R3.1, design §9)_
+- [x] **T3.2** `scripts/w3_baseline.sh`: orquestrador único (prepare → small → medium) numa task/compute, idempotente (pula o que já está no volume). _(design §5.1)_
+- [x] **T3.3** `src/poc/measure.py`: lê `runs/<name>/metrics.jsonl` → tabela (tokens/s, pico VRAM, tempo/step, loss final+curva, n_params). _(R3.2, design §7)_ — n_params contado do checkpoint; VRAM via `gpu_mem_gb`.
+- [x] **T3.3b** `tests/test_measure.py`: teste unitário do parsing de `metrics.jsonl` (fixture pequena). `pytest -q` passa. _(design §1.3, §4.1)_ — 3 testes passam (pythonpath=src no pyproject).
+- [x] **T3.4** `resources/w3_baseline.job.yml`: um job, uma task (`ai_runtime_task`), um compute. _(R3.1)_
+- [x] **T3.5** Rodar `w3_baseline` (prepare + small + medium num run); registrar medições. — SUCCESS: small 3.84M/145k tok-s/0.94GB, medium 79.7M/39k tok-s/7.19GB.
+- [x] **T3.6** (medium rodou em sequência após small, mesmo run). — feito.
+- [x] **T3.7** `src/poc/configs/pretrain.large.yaml` + rodar `large`. _(premissa aprovada)_ — **OOM no step 0** (run 354392105769593): large NÃO cabe na A10G. Registrado como medição (`FAILED.txt` no volume). Maior preset que cabe = **medium**. Bug de detecção de falha no script corrigido.
+- [x] **T3.8** `docs/measurements/w3_baseline.md`: tabela por preset + conclusão do maior preset que cabe, justificada por memória, `token_budget` e comprimento de sequência. Definir explicitamente a unidade de tokens/s. _(R3.3)_ — feito; tokens/s = `tokens_per_sec_window`.
+- [x] **T3.9** `docs/waves/w3_baseline.md`: log narrativo da wave. _(design §1.2)_ — incidentes (config path) + resultados + decisão do large.
 
 ---
 
@@ -75,13 +75,13 @@
 
 **Gate**: 4 comparações, um fator por vez, com diferença em tokens/s e VRAM.
 
-- [ ] **T4.1** bf16 vs fp32: dois runs idênticos (seed, preset, steps), fp32 via `deterministic: true`. Registrar Δ tokens/s e Δ VRAM. _(R4.1, design §9)_
-- [ ] **T4.2** flash-attn vs SDPA: `PRAGMATIQ_DISABLE_FLASH=1` vs default. **Só se flash-attn instalável** (resultado de T1.5); senão marcar não executável. _(R4.1, premissa aprovada)_
-- [ ] **T4.3** `token_budget`: dois valores, demais fixos. Registrar Δ. _(R4.1)_
-- [ ] **T4.4** `grad_accum_steps`: dois valores, demais fixos. Registrar Δ e observar que grad_accum=1 é byte-idêntico (README). _(R4.1)_
-- [ ] **T4.5** `resources/w4_levers.job.yml` com tasks por arm (env vars/parameters). _(design §8)_
-- [ ] **T4.6** `docs/measurements/w4_levers.md`: tabela comparativa, cada linha um fator, baseline fixo citado.
-- [ ] **T4.7** `docs/waves/w4_alavancas.md`: log narrativo da wave. _(design §1.2)_
+- [x] **T4.1** bf16 vs fp32: arm `base` (bf16) vs `fp32` (`deterministic: true`). Registrar Δ tokens/s e Δ VRAM. _(R4.1, design §9)_ — construído.
+- [x] **T4.2** flash-attn vs SDPA: arm `no_flash` (`PRAGMATIQ_DISABLE_FLASH=1`). flash-attn 2.8.3 confirmado na W1, comparação é executável. _(R4.1)_ — construído.
+- [x] **T4.3** `token_budget`: arm `tb8192` vs base (16384). _(R4.1)_ — construído.
+- [x] **T4.4** `grad_accum_steps`: arm `ga4` vs base (1). _(R4.1)_ — construído.
+- [x] **T4.5** `resources/w4_levers.job.yml` + `scripts/w4_levers.sh` (um job/task; arms via `make_config`). _(design §8)_ — inclui extra `large_ga8` (large cabe com ga alto?).
+- [x] **T4.6** `docs/measurements/w4_levers.md`: tabela comparativa, cada linha um fator, baseline fixo citado. — feito; 5 arms + large_ga8 (OOM step 25).
+- [x] **T4.7** `docs/waves/w4_alavancas.md`: log narrativo da wave. _(design §1.2)_ — 2 incidentes FUSE (heredoc/stdin, append) + fix + resultados.
 
 ---
 

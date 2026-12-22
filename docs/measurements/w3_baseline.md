@@ -39,17 +39,27 @@ head) e escala com `vocab × dim`:
 ## Maior preset que cabe na A10G
 
 A A10G tem ~22 GiB úteis (W1). Medições:
-- small: 0.94 GB · medium: 7.19 GB (ambos com token_budget 16384, bf16-mixed).
-- Extrapolação para **large** (~940M nominais, ~10× o medium em params): memória de treino ≈
-  params × (pesos + grads + estados do otimizador) + ativações. medium a 7.19 GB tem ~80M
-  params; large tem ~10× os params. Só os estados de otimização de ~940M em fp32 (Adam: 2
-  momentos) já são ~7.5 GB, mais pesos+grads bf16/fp32 e ativações — plausível caber em 22
-  GiB com token_budget moderado, mas **sem folga**. Precisa de medição real (não extrapolar).
+- small: 0.94 GB · medium: 7.19 GB · **large: OOM** (não cabe).
 
-**Conclusão parcial**: small e medium cabem com MUITA folga (0.94 e 7.19 de 22 GiB). Pela
-premissa aprovada, large **será tentado** (há folga aparente). Se der OOM, o OOM vira
-medição. A alavanca para caber, se faltar memória, é `grad_accum_steps` (mantém batch
-efetivo sem subir o pico) — testada na W4.
+**large deu CUDA out of memory no step 0** (run 354392105769593, 2025-12-21). Mensagem do
+próprio pragmatiq:
+> CUDA OOM on a 14500-token micro-batch at step 0; lower token_budget (currently 16384) or
+> raise grad_accum_steps, or use a larger GPU.
+
+Ou seja: large (dim 1024, ~940M nominais) não cabe na A10G com `token_budget=16384` e
+`grad_accum=1`. O estouro no step 0 é alocação de ativações/otimizador do forward inicial.
+
+**Conclusão: o maior preset que cabe na A10G (~22 GiB) é o `medium`** (7.19 GB, com folga).
+Por quê: a memória de treino = pesos + gradientes + estados do otimizador (Muon/AdamW) +
+ativações do forward packed. medium (~80M params aqui) usa 7.19 GB; large tem ~10× os
+params, e só os estados do otimizador + pesos + ativações do primeiro micro-batch já
+estouram os 22 GiB.
+
+**A alavanca para tentar encaixar o large** (sem GPU maior) é o que o próprio pragmatiq
+sugere: baixar `token_budget` (menos tokens por forward = menos ativações) ou subir
+`grad_accum_steps` (mantém o batch efetivo com micro-batches menores). A W4 mede exatamente
+essas alavancas — mas mesmo assim o large pode não caber, porque o piso de params+otimizador
+independe do batch.
 
 ## Observações
 
@@ -67,4 +77,4 @@ efetivo sem subir o pico) — testada na W4.
 
 - n_params reais: small 3.84M, medium 79.7M (menores que o nominal por causa do vocab 1289).
 - throughput/VRAM small e medium na A10G: medidos (acima).
-- small e medium cabem com folga; large a tentar na continuação da W3 (premissa).
+- **large cabe? NÃO** — OOM no step 0 (run 354392105769593). O maior preset que cabe é **medium**.

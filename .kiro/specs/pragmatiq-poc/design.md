@@ -19,10 +19,10 @@ Alinhado à sua regra de waves — cada wave deixa o sistema deployável e é um
 | Wave | Entrega | Gate |
 |------|---------|------|
 | **W0** | Fundação do bundle + hello-world de GPU (R0) | ✅ **concluída** — A10G 23.69GB, torch 2.11, `ai_runtime_task` OK, volume UC criado |
-| **W1** | Preparo + persistência (R1): `pragmatiq info`, snapshot de ambiente, volume UC | Ambiente real medido (GPU, VRAM, torch, CUDA, flash-attn, precisão) |
-| **W2** | Smoke test (R2): quickstart rápido | Pipeline fim-a-fim roda; probe completa |
-| **W3** | Baseline (R3): `small`, `medium`, maior preset que cabe | Medições por preset registradas |
-| **W4** | Alavancas (R4): bf16/fp32, flash/SDPA, token_budget, grad_accum | Tabela comparativa, um fator por vez |
+| **W1** | Preparo + persistência (R1): `pragmatiq info`, snapshot de ambiente, volume UC | ✅ **concluída** — pragmatiq 1.1.0 instala (6s), flash-attn 2.8.3, precisão bf16, ~22 GiB úteis |
+| **W2** | Smoke test (R2): quickstart rápido | ✅ **concluída** — pipeline fim-a-fim OK (342s, bf16, probe completa); fix FUSE/mmap → disco local |
+| **W3** | Baseline (R3): `small`, `medium`, maior preset que cabe | ✅ **concluída** — small 3.84M/145k tok-s/0.94GB · medium 79.7M/39k tok-s/7.19GB · large OOM → maior que cabe = medium |
+| **W4** | Alavancas (R4): bf16/fp32, flash/SDPA, token_budget, grad_accum | ✅ **concluída** — bf16 ~2× fp32; ga4 +41% tok/s; tb8192 −47% VRAM; flash economiza VRAM; large não cabe estável |
 | **W5** | Checkpoint/resume (R5) | Resume preserva estado; nota de determinismo |
 | **W6** | Avaliação (R6) + comparação conceitual (R7) + relatório (R8) | Relatório final com [VALIDAR] resolvidos/pendentes |
 
@@ -245,9 +245,22 @@ pragmatiq pretrain "$DATA_DIR" --name "$RUN_NAME" --model-size "$MODEL_SIZE" \
 - **[VALIDAR]** se o `pip install pragmatiq[train]` passa pela rede restrita. Se não passar, o plano B é publicar as deps como uma *base environment* do workspace, ou cair para medição em CPU — decidido em W1 com o erro real em mãos.
 - Parâmetros (`MODEL_SIZE`, etc.) passam via `env_vars`/`parameters` da task; onde o volume UC entra, ver §6.
 
+> **Atualização (W3)**: o exemplo acima é ilustrativo. A implementação real consolidou a
+> W3 num único `scripts/w3_baseline.sh` (prepare → small → medium, 1 task/compute,
+> idempotente). Os configs ficam em `src/poc/configs/` (para irem no tarball) e são
+> referenciados relativo a `CODE_SOURCE_PATH`. Ver `docs/waves/w3_baseline.md`.
+
 ## 6. Persistência: Unity Catalog volume
 
 O compute é efêmero, então `runs/`, dados tokenizados e checkpoints vivem num volume UC montado como filesystem em `/Volumes/<catalog>/<schema>/<volume>/...`.
+
+> **Restrição descoberta na W2 (2025-12-21): o volume UC é FUSE e não suporta `mmap`.**
+> O pragmatiq usa LMDB (mmap) para dados tokenizados e checkpoints; rodar com cwd no
+> volume causa `SIGBUS/Bus error`. **Ampliado na W4: o FUSE também não suporta append/seek**
+> (`>>` num arquivo do volume dá `OSError: Illegal seek`). **Regra desta POC**: todo I/O
+> pesado/mmap E toda escrita incremental rodam em **disco local efêmero** (`/local_disk0`
+> ou `/tmp`); o volume recebe só **cópias finais** (`cp`), nunca mmap nem append. Para o
+> resume (W5), o checkpoint é copiado para o volume periodicamente, não só no fim.
 
 - **[FATO]** O exemplo oficial de treino usa `/Volumes/<catalog>/<schema>/<volume>/...` para passar dados entre tasks. (schedule GPU workloads)
 - **[VALIDAR / R0]** Descobrir o que existe: `databricks catalogs list`, `schemas list`, `volumes list`. Criar schema/volume se faltar (via CLI ou declarando no bundle). Proposto: `workspace.pragma_poc.artifacts` com subpastas `data/`, `runs/`, `checkpoints/`.
@@ -261,6 +274,19 @@ O compute é efêmero, então `runs/`, dados tokenizados e checkpoints vivem num
 - **`src/poc/env_report.py`**: imprime e salva JSON com GPU/torch/CUDA/flash-attn/precisão (W1).
 - **`src/poc/measure.py`**: lê `metrics.jsonl` e produz a tabela (tokens/s, pico VRAM, tempo/step, loss, n_params) em `docs/measurements/wN_*.md`. VRAM de pico via `torch.cuda.max_memory_allocated()` capturado no fim do `.sh` (ou do `metrics.jsonl` se o pragmatiq expuser).
 - **Definição explícita de tokens/s** (R3.2): tokens processados no forward por segundo, exatamente a métrica `tok/s` que o pragmatiq loga — citada como "medição minha, <data>, fonte metrics.jsonl".
+
+### 7.1 Progresso em tempo real (W3+)
+
+O stdout do `ai_runtime_task` só aparece no MLflow quando o chunk de log é escrito (perto
+do fim do run) — não há streaming do stdout para o terminal do `bundle run`. Para
+acompanhar treinos longos **durante** a execução:
+
+- `src/poc/mlflow_pump.py` segue o `runs/<name>/metrics.jsonl` (step, loss, mlm_acc,
+  tok/s) e espelha cada linha como `mlflow.log_metric` + tag `poc.progress`. Métricas
+  MLflow fazem flush contínuo, então ficam visíveis durante o treino. Roda em background
+  no `.sh`, ao lado do `pragmatiq pretrain`, e é morto ao fim.
+- `scripts/watch_run.sh <job_run_id>` faz polling do estado do run e lê essas métricas/tags
+  do MLflow, mais o tail do stdout quando disponível. É a janela de acompanhamento ao vivo.
 
 ## 8. Mapeamento fase → recurso
 

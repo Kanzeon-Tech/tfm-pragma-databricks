@@ -52,12 +52,21 @@ train_preset() {
   python -m poc.mlflow_pump "$run_dir/metrics.jsonl" 5 &
   local pump=$!
 
-  local start end
+  local start end rc
   start=$(date +%s)
+  # Captura o exit do pretrain explicitamente (OOM etc.) sem abortar via set -e.
+  set +e
   ( cd "$WORK" && pragmatiq pretrain tokenized --name "$run_name" \
       --model-size "$size" --config "$CODE/$config" )
+  rc=$?
+  set -e
   end=$(date +%s)
   kill "$pump" 2>/dev/null || true
+
+  if [ "$rc" -ne 0 ]; then
+    echo "=== [train] $run_name FALHOU (exit $rc) — ver log (provável OOM) ==="
+    return "$rc"
+  fi
 
   echo "=== [measure] $run_name ==="
   python -m poc.measure "$run_dir" | tee "$run_dir/measure_summary.txt"

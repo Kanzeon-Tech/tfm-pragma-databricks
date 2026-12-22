@@ -1,0 +1,25 @@
+# W4 — alavancas. Um job, uma task, um compute: roda todos os arms (base, fp32,
+# no_flash, tb8192, ga4, large_ga8) em sequência na mesma GPU. Requer w3_baseline
+# (usa o tokenizado em w3_data).
+resources:
+  jobs:
+    w4_levers:
+      name: w4-levers
+      max_concurrent_runs: 1
+      tasks:
+        - task_key: levers
+          environment_key: gpu
+          ai_runtime_task:
+            experiment: ${var.experiment}
+            code_source_path: ./dist/code.tgz
+            deployments:
+              - command_path: ${workspace.file_path}/scripts/w4_levers.sh
+                compute:
+                  accelerator_type: GPU_1xA10
+                  accelerator_count: 1
+      environments:
+        - environment_key: gpu
+          spec:
+            base_environment: ${var.base_env}
+            dependencies:
+              - "pragmatiq[train]>=1.1.0,<1.2"

@@ -136,11 +136,35 @@ def to_markdown(summary: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def arm_record(run_dir: str | Path, arm: str, flash_disabled: str) -> dict[str, Any]:
+    """Resumo de um arm da W4 (campos planos para a tabela comparativa)."""
+    s = summarize(run_dir)
+    return {
+        "arm": arm,
+        "status": "OK",
+        "flash_disabled": flash_disabled,
+        "model_size": s.get("model_size"),
+        "token_budget": s.get("token_budget"),
+        "grad_accum_steps": s.get("grad_accum_steps"),
+        "deterministic": s.get("deterministic"),
+        "tokens_per_sec_stable_median": s.get("tokens_per_sec_stable_median"),
+        "vram_peak_gb": s.get("vram_peak_gb"),
+        "loss_last": s.get("loss_last"),
+    }
+
+
 def main() -> None:
     import sys
 
+    # Modo arm (W4): --arm <run_dir> <arm> <flash_disabled> -> imprime 1 linha JSON.
+    if len(sys.argv) >= 5 and sys.argv[1] == "--arm":
+        print(json.dumps(arm_record(sys.argv[2], sys.argv[3], sys.argv[4])))
+        return
+
     if len(sys.argv) < 2:
-        print("uso: python -m poc.measure <run_dir>", file=sys.stderr)
+        print(
+            "uso: python -m poc.measure <run_dir> | --arm <run_dir> <arm> <flash>", file=sys.stderr
+        )
         raise SystemExit(2)
     summary = summarize(sys.argv[1])
     print(json.dumps(summary, indent=2, ensure_ascii=False))

@@ -84,10 +84,23 @@ databricks bundle deploy --target dev
 databricks bundle run w3_baseline --target dev   # roda só o large (resto pulado)
 ```
 
-### Gate da W3: PASSOU para small/medium. large pendente de 1 run.
+### large — OOM (não cabe). Gate da W3: PASSOU.
+
+Run `354392105769593`: small/medium pulados (idempotência), **large deu CUDA out of memory
+no step 0**. Mensagem do pragmatiq: *"CUDA OOM on a 14500-token micro-batch at step 0; lower
+token_budget (currently 16384) or raise grad_accum_steps, or use a larger GPU."*
+
+**Conclusão: o maior preset que cabe na A10G (~22 GiB) é o `medium`** (7.19 GB). Justificativa
+e alavancas em `docs/measurements/w3_baseline.md`.
+
+**Bug corrigido (meu)**: na 1ª versão, o `train_preset` dentro de um `if` desabilitava o
+`set -e` na função inteira, então após o OOM o script rodou `measure` (n_params=null) e
+registrou "large coube" — **falso**. Corrigi capturando o exit do `pragmatiq pretrain`
+explicitamente (`set +e; ...; rc=$?; set -e`) e retornando erro sem medir/persistir. Também
+limpei o `w3_large` falso do volume e gravei um `FAILED.txt` honesto com a mensagem de OOM.
 
 ## Itens [VALIDAR] desta wave
 
 - n_params reais por preset — **fechado** (small 3.84M, medium 79.7M; menores por vocab 1289).
 - throughput/VRAM de small e medium na A10G — **fechado** (medido).
-- large cabe? — **pendente**: tentativa adicionada; rode `w3_baseline` mais uma vez.
+- large cabe? — **fechado: NÃO** (OOM step 0). Maior preset que cabe = medium.
