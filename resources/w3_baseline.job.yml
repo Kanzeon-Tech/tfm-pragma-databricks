@@ -1,0 +1,25 @@
+# W3 — baseline. UM job, UMA task, UM compute: prepare -> small -> medium em
+# sequência no mesmo provisionamento de GPU (serverless provisiona 1x por task).
+# Idempotente: pula etapas cujo artefato já está no volume.
+resources:
+  jobs:
+    w3_baseline:
+      name: w3-baseline
+      max_concurrent_runs: 1
+      tasks:
+        - task_key: baseline
+          environment_key: gpu
+          ai_runtime_task:
+            experiment: ${var.experiment}
+            code_source_path: ./dist/code.tgz
+            deployments:
+              - command_path: ${workspace.file_path}/scripts/w3_baseline.sh
+                compute:
+                  accelerator_type: GPU_1xA10
+                  accelerator_count: 1
+      environments:
+        - environment_key: gpu
+          spec:
+            base_environment: ${var.base_env}
+            dependencies:
+              - "pragmatiq[train]>=1.1.0,<1.2"

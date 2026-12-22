@@ -1,0 +1,11 @@
+# W3 baseline — preset small (~9.1M params). Objetivo: medir throughput/VRAM/loss,
+# não treinar até convergir. Poucos steps, seed fixa (reprodutível).
+# Knobs mapeiam 1:1 em TrainConfig (ver README do pragmatiq, seção "Knobs that matter").
+max_steps: 150
+warmup_steps: 20
+seed: 0
+token_budget: 16384      # default; a W4 varia este para medir a alavanca de memória
+grad_accum_steps: 1
+log_every: 10            # heartbeat/metrics.jsonl a cada 10 steps (alimenta o mlflow_pump)
+checkpoint_every_min: 5.0
+verbose: true

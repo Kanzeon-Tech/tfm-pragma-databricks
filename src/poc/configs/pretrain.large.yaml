@@ -1,0 +1,11 @@
+# W3 baseline — preset large (~940M nominais; menos aqui por causa do vocab menor).
+# Tentado porque small/medium couberam com folga (0.94 e 7.19 GB de ~22 GiB). Se der
+# OOM, o OOM vira medição (premissa aprovada). Mesma receita: poucos steps, seed fixa.
+max_steps: 150
+warmup_steps: 20
+seed: 0
+token_budget: 16384
+grad_accum_steps: 1
+log_every: 10
+checkpoint_every_min: 5.0
+verbose: true

@@ -1,0 +1,12 @@
+# W5 — config único para o teste de resume (mesmo max_steps no run interrompido e no
+# contínuo, para o scheduler/horizonte do cosseno baterem — condição do teste bit-exato).
+# Determinístico (fp32): o README garante resume bit-exato só em fp32 (bf16 é ~1e-3).
+max_steps: 100
+warmup_steps: 10
+seed: 0
+token_budget: 16384
+grad_accum_steps: 1
+log_every: 5
+checkpoint_every_min: 0.001   # grava checkpoint já nos primeiros steps
+verbose: true
+deterministic: true

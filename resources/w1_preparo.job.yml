@@ -1,0 +1,25 @@
+# W1 — preparo. pragmatiq info + snapshot de ambiente (env_report.py -> MLflow).
+# Usa o AI env (torch 2.11 já instalado) e adiciona pragmatiq[train] via dependencies.
+# Confirma, medindo, se o install passa pela rede restrita do serverless.
+resources:
+  jobs:
+    w1_preparo:
+      name: w1-preparo
+      max_concurrent_runs: 1
+      tasks:
+        - task_key: preparo
+          environment_key: gpu
+          ai_runtime_task:
+            experiment: ${var.experiment}
+            code_source_path: ./dist/code.tgz
+            deployments:
+              - command_path: ${workspace.file_path}/scripts/env_snapshot.sh
+                compute:
+                  accelerator_type: GPU_1xA10
+                  accelerator_count: 1
+      environments:
+        - environment_key: gpu
+          spec:
+            base_environment: ${var.base_env}
+            dependencies:
+              - "pragmatiq[train]>=1.1.0,<1.2"

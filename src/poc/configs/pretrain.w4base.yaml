@@ -1,0 +1,11 @@
+# W4 base — ponto de comparação das alavancas. Preset small (rápido, estável), poucos
+# steps. Cada arm da W4 parte deste base e muda UM fator (o script gera o config do arm).
+max_steps: 100
+warmup_steps: 10
+seed: 0
+token_budget: 16384
+grad_accum_steps: 1
+log_every: 10
+checkpoint_every_min: 60.0    # evita gravar checkpoint no meio de um arm curto
+verbose: true
+deterministic: false

@@ -1,0 +1,24 @@
+# Build artifacts do bundle
+dist/
+*.tgz
+.databricks/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Tooling
+.ruff_cache/
+.pytest_cache/
+
+# Segredos / config local (nunca versionar)
+.env
+*.env
+.databrickscfg
+*.pem
+id_rsa
+id_rsa.pub
+*.key
