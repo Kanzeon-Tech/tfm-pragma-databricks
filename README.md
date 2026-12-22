@@ -25,7 +25,7 @@ melhor modelo. Uso pessoal, sem fins comerciais, só com dados sintéticos.
 | W3 | Baseline: presets `small`/`medium`, maior preset que cabe na A10G | ✅ concluída |
 | W4 | Alavancas: bf16/fp32, flash-attn, batch, gradient accumulation | ✅ concluída |
 | W5 | Checkpoint e resume | ✅ concluída |
-| W6 | Avaliação (probe vs baseline) + comparação conceitual + relatório | próxima |
+| W6 | Avaliação (probe vs baseline) + comparação conceitual + relatório | ✅ concluída |
 
 ## Ambiente confirmado (W0, 2025-12-21)
 

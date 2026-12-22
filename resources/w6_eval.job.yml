@@ -1,0 +1,24 @@
+# W6 — avaliação. Um job, uma task, um compute: treina medium (1500 steps) e roda o
+# probe de crédito vs baseline de contagens. Requer w3_baseline (dados + labels).
+resources:
+  jobs:
+    w6_eval:
+      name: w6-eval
+      max_concurrent_runs: 1
+      tasks:
+        - task_key: eval
+          environment_key: gpu
+          ai_runtime_task:
+            experiment: ${var.experiment}
+            code_source_path: ./dist/code.tgz
+            deployments:
+              - command_path: ${workspace.file_path}/scripts/w6_eval.sh
+                compute:
+                  accelerator_type: GPU_1xA10
+                  accelerator_count: 1
+      environments:
+        - environment_key: gpu
+          spec:
+            base_environment: ${var.base_env}
+            dependencies:
+              - "pragmatiq[train]>=1.1.0,<1.2"

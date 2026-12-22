@@ -102,14 +102,14 @@
 
 **Gate**: probe vs baseline registrado; comparação pragma-ffm escrita; relatório final completo.
 
-- [ ] **T6.1** `scripts/probe.sh`: `pragmatiq probe` contra o baseline de contagens (mesmo classificador). _(R6.1)_
-- [ ] **T6.2** `resources/w6_eval.job.yml`. _(design §8)_
-- [ ] **T6.3** Rodar; registrar ROC-AUC e PR-AUC de probe e baseline. _(R6.1)_
-- [ ] **T6.4** `docs/measurements/w6_eval.md`: que sinal o modelo captura em dados sintéticos + **limites** da conclusão (sintético, escala pequena, não generaliza). _(R6.2)_
-- [ ] **T6.4b** `docs/waves/w6_avaliacao.md`: log narrativo da wave de avaliação. _(design §1.2)_
-- [ ] **T6.5** Ler `sflender/pragma-ffm` (consulta datada) e escrever a comparação conceitual com pragmatiq (arquitetura, tokenização, masking, hiperparâmetros), **sem reproduzir código**, com minhas palavras. _(R7.1)_
-- [ ] **T6.6** `docs/report.md` (R8): **relatório descritivo** que consolida os logs de onda (`docs/waves/*`) numa narrativa única — o que funcionou, o que travou, o que aprendi; tabela consolidada de medições; lista de itens [VALIDAR] resolvidos/pendentes; o que mudaria para escalar para mais GPUs **deixando claro que a eficiência DDP do README é A100, não A10**. Separa fato/premissa/medição (com data). _(R8.1, R8.2, design §1.2)_
-- [ ] **T6.7** `README.md` vira start-here: o que é a POC, como rodar (aponta `docs/setup-cli.md` + comandos de bundle), onde estão as medições. _(sdd-workflow docs)_
+- [x] **T6.1** `scripts/w6_eval.sh`: treina medium 1500 steps + `pragmatiq probe` (default_12m) contra o baseline de contagens. _(R6.1)_
+- [x] **T6.2** `resources/w6_eval.job.yml`. _(design §8)_
+- [x] **T6.3** Rodar; registrar ROC-AUC e PR-AUC de probe e baseline. _(R6.1)_ — probe 0.627 vs baseline 0.476.
+- [x] **T6.4** `docs/measurements/w6_eval.md`: que sinal o modelo captura em dados sintéticos + **limites** da conclusão. _(R6.2)_ — feito.
+- [x] **T6.4b** `docs/waves/w6_avaliacao.md`: log narrativo da wave de avaliação. _(design §1.2)_ — resultado preenchido.
+- [x] **T6.5** Ler `sflender/pragma-ffm` (consulta datada 2025-12-21) e escrever a comparação conceitual com pragmatiq (arquitetura, tokenização, masking, hiperparâmetros), **sem reproduzir código**. _(R7.1)_ — `docs/pragma-ffm-comparacao.md`.
+- [x] **T6.6** `docs/report.md` (R8): relatório descritivo consolidando os logs de onda. _(R8.1, R8.2, design §1.2)_ — feito.
+- [x] **T6.7** `README.md` start-here final. _(sdd-workflow docs)_ — tabela de ondas e ambiente atualizados.
 
 ---
 

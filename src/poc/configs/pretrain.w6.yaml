@@ -1,0 +1,13 @@
+# W6 — treino do medium por mais steps, para o probe ter sinal real (os treinos
+# anteriores foram curtos, só para medir throughput). bf16 (default, mais rápido);
+# não precisa de determinismo aqui. O README atinge AUC ~0.72 com 50k users/2000 steps;
+# aqui 10k users/1500 steps — esperamos sinal acima do baseline, não o número do paper.
+max_steps: 1500
+warmup_steps: 100
+seed: 0
+token_budget: 16384
+grad_accum_steps: 1
+log_every: 50
+checkpoint_every_min: 5.0
+verbose: true
+deterministic: false
