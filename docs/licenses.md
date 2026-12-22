@@ -5,10 +5,11 @@ Versões reais do ambiente serverless serão preenchidas no W1 (T1.6), após med
 
 | Item | Versão | Licença | URL | Onde conferi | Data |
 |------|--------|---------|-----|--------------|------|
-| pragmatiq | 1.1.0 (alvo; pin `>=1.1.0,<1.2`) | Apache-2.0 | https://github.com/dynamiq-ai/pragmatiq | README → seção *License* ("Apache-2.0. See LICENSE and NOTICE.") | 2025-12-21 |
-| PyTorch (torch) | a confirmar no env v6 (pragmatiq exige ≥ 2.6) | BSD-3-Clause | https://github.com/pytorch/pytorch | A medir no W1 (`hello_gpu.sh` imprime a versão) | pendente |
-| PyTorch Lightning | trazido por `pragmatiq[train]` | Apache-2.0 | https://github.com/Lightning-AI/pytorch-lightning | A confirmar no W1 (versão resolvida) | pendente |
-| flash-attn (opcional) | ≥ 2.4.1 se instalável | BSD-3-Clause | https://github.com/Dao-AILab/flash-attention | A validar no W1 se instala sob a rede restrita | pendente |
+| pragmatiq | 1.1.0 (pin `>=1.1.0,<1.2`) | Apache-2.0 | https://github.com/dynamiq-ai/pragmatiq | README → *License*; instalação confirmada no run W1 (2025-12-21) | 2025-12-21 |
+| PyTorch (torch) | **2.11.0+cu130** (AI env) | BSD-3-Clause | https://github.com/pytorch/pytorch | Medido no W1 (`pragmatiq info`) | 2025-12-21 |
+| PyTorch Lightning | importável (extra `train`) | Apache-2.0 | https://github.com/Lightning-AI/pytorch-lightning | Confirmado no W1 (`pragmatiq info` extras) | 2025-12-21 |
+| flash-attn | **2.8.3** (já no AI env) | BSD-3-Clause | https://github.com/Dao-AILab/flash-attention | Medido no W1 (`pragmatiq info`, importável) | 2025-12-21 |
+| lmdb | 3.0.0 (dep do pragmatiq) | OpenLDAP Public License | https://github.com/jnwatson/py-lmdb | py-lmdb usa OpenLDAP PL (setup.py referencia OpenLDAP Foundation); confirmado na origem | 2025-12-21 |
 
 ## Notas
 

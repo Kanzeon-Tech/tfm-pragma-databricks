@@ -33,21 +33,26 @@ databricks bundle run w1_preparo --target dev
 Esperar ~40–60 min (provisionamento da A10G, como na W0). O `pragmatiq[train]` será
 baixado no setup do ambiente — é aqui que medimos se a rede restrita deixa instalar.
 
-## Resultado do run (PREENCHER após rodar)
+## Resultado do run (PREENCHIDO 2025-12-21)
 
-- [ ] `deploy` OK?
-- [ ] `run` SUCCESS ou FAILED? (se FAILED, qual erro)
-- [ ] **`pragmatiq[train]` instalou?** (sim / não + mensagem) — resolve [VALIDAR] rede restrita
-- [ ] `pragmatiq info` imprimiu device/precisão/extras?
-- [ ] **flash_attn**: importável? (sim/versão / não)
-- [ ] **pragmatiq**: versão instalada
-- [ ] precisão resolvida: bf16-mixed (esperado em CUDA) / fp32
-- [ ] env_report registrado no MLflow? (ou só no stdout)
-- [ ] tempo de setup do ambiente (instalação) vs provisionamento
+Run `w1_preparo` **SUCCESS** (~30 min total; user code 37.3s, setup do ambiente 6.2s).
+job_run 427641331374812, task run_id 548333018524351, mlflow cbb3683d250f47b0a48ddf53105d6222.
+Medições completas em `docs/measurements/w1_env.md`.
+
+- [x] `deploy` OK.
+- [x] `run` **SUCCESS**.
+- [x] **`pragmatiq[train]` instalou** — via `uv`, 81 resolvidos, 2 instalados (pragmatiq 1.1.0 + lmdb 3.0.0), 6s. Rede restrita **não** bloqueou.
+- [x] `pragmatiq info` imprimiu device/precisão/extras.
+- [x] **flash_attn**: **importável, 2.8.3** (já no AI env). attention_backend cuda/bf16 = flash.
+- [x] **pragmatiq**: 1.1.0
+- [x] precisão resolvida: **bf16** (inference_precision; treino será bf16-mixed).
+- [x] env_report registrado no MLflow (confirma run ativo no processo).
+- [x] tempo: setup 6.2s vs ~30 min de provisionamento → provisionamento domina.
 
 ## Itens [VALIDAR] que esta wave fecha
 
-- `pip install pragmatiq[train]` sob rede restrita — **pendente do run**.
-- flash-attn importável no AI env (torch 2.11/cu130) — **pendente do run** (decide a arm de flash-attn na W4).
-- Precisão resolvida pelo pragmatiq na A10G — **pendente do run**.
-- Limites de sessão/quota observados na prática — observação contínua.
+- `pip install pragmatiq[train]` sob rede restrita → **SIM, instala** (6s via uv).
+- flash-attn importável no AI env → **SIM, 2.8.3** → a arm flash vs SDPA da W4 é executável.
+- Precisão resolvida pelo pragmatiq na A10G → **bf16**.
+- VRAM prática: **~22.1 GiB** disponível ao processo (vs 23.69 GB total) → teto para batch na W3.
+- Limites de sessão/quota: run rodou normal; sem mensagem de quota observada nesta execução.
