@@ -1,20 +1,29 @@
 #!/usr/bin/env bash
-# W2 — smoke test. Roda o quickstart do pragmatiq (escala mínima) dentro do
-# volume UC (output persiste; compute é efêmero). Mede tempo e pico de VRAM.
+# W2 — smoke test. Roda o quickstart do pragmatiq (escala mínima) em DISCO LOCAL
+# efêmero (o LMDB usado pelo pragmatiq faz mmap, e mmap sobre o FUSE do volume UC
+# gera SIGBUS/Bus error — ver docs/waves/w2_smoke.md). Ao fim, copia runs/ e as
+# medições para o volume UC, que persiste.
 set -euo pipefail
 
 cd "$CODE_SOURCE_PATH"
 
-# Caminho do volume resolvido em runtime (sem hardcode do prefixo do usuário).
 VOL="$(python -m poc.volume_path)"
-WORKDIR="$VOL/w2_smoke"
-mkdir -p "$WORKDIR"
-echo "volume: $VOL"
-echo "workdir: $WORKDIR"
+DEST="$VOL/w2_smoke"
+mkdir -p "$DEST"
+echo "volume (persistente): $VOL"
 
-# Amostra o pico de VRAM com nvidia-smi em background (a cada 2s) enquanto o
-# quickstart roda em subprocesso. A instrumentação é best-effort: se nvidia-smi
-# falhar, o smoke test NÃO deve cair por isso (|| true nos pontos frágeis).
+# Disco local real (não-FUSE) para o trabalho do LMDB. Preferir /local_disk0 se existir.
+if [ -d /local_disk0 ] && [ -w /local_disk0 ]; then
+  LOCAL_BASE=/local_disk0
+else
+  LOCAL_BASE=/tmp
+fi
+WORKDIR="$LOCAL_BASE/pragma_w2"
+mkdir -p "$WORKDIR"
+echo "workdir (local efêmero): $WORKDIR"
+echo "=== disco disponível ==="; df -h "$WORKDIR" | tail -1
+
+# Amostra o pico de VRAM com nvidia-smi em background (best-effort; não derruba o run).
 PEAK_FILE="$WORKDIR/vram_peak_mib.txt"
 echo 0 > "$PEAK_FILE"
 (
@@ -30,7 +39,6 @@ echo 0 > "$PEAK_FILE"
 SAMPLER_PID=$!
 trap 'kill $SAMPLER_PID 2>/dev/null || true' EXIT
 
-# O quickstart escreve data/ e runs/ relativo ao cwd -> dentro do volume.
 cd "$WORKDIR"
 echo "=== pragmatiq quickstart (n-users 2000, max-steps 80) ==="
 START=$(date +%s)
@@ -44,6 +52,10 @@ echo
 echo "=== smoke summary ==="
 echo "wall_clock_s: $((END - START))"
 echo "vram_peak_mib: $PEAK"
-echo "workdir: $WORKDIR"
-echo "runs tree:"
-ls -R "$WORKDIR/runs" 2>/dev/null | head -40 || echo "(sem runs/)"
+
+# Persiste no volume só o que precisa sobreviver (runs/ e o pico de VRAM).
+echo "=== copiando artefatos para o volume ==="
+if [ -d "$WORKDIR/runs" ]; then cp -r "$WORKDIR/runs" "$DEST/"; fi
+cp "$PEAK_FILE" "$DEST/" 2>/dev/null || true
+echo "persistido em: $DEST"
+ls -R "$DEST/runs" 2>/dev/null | head -40 || echo "(sem runs/)"

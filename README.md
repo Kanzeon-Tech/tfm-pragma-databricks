@@ -53,6 +53,17 @@ melhor modelo. Uso pessoal, sem fins comerciais, só com dados sintéticos.
 - Licenças e proveniência: `docs/licenses.md`
 - Relatório final: `docs/report.md` (gerado na W6)
 
+## Acompanhar um run
+
+```bash
+scripts/watch_run.sh w2_smoke     # por nome do job (aceita w2-smoke, "w2", etc.)
+scripts/watch_run.sh              # último run entre todos os jobs do projeto
+scripts/watch_run.sh <run_id>     # run específico
+```
+Mostra estado, tempo decorrido e, quando disponíveis, métricas MLflow e o tail do stdout.
+O stdout do job só aparece perto do fim; o progresso ao vivo (loss/tok/s) vem via
+`src/poc/mlflow_pump.py`, usado nos treinos a partir da W3.
+
 ## Escopo e limites
 
 Dados só sintéticos do pragmatiq. Nenhum dado real. Nenhum recurso pago fora do Free

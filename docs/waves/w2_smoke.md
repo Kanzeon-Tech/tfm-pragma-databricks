@@ -13,15 +13,13 @@
 
 ## Decisões de design
 
-- **Output no volume UC.** O quickstart escreve `data/` e `runs/` relativo ao cwd; o
-  `.sh` faz `cd` para dentro do volume, então tudo persiste (compute efêmero).
-- **Resolução do caminho sem hardcode.** O `mode: development` prefixa o schema com
-  `dev_<user>_`. Em vez de fixar o valor (que contém a matrícula), `volume_path.py`
-  descobre o diretório por glob. Fallback por `POC_VOLUME_PATH`.
-- **Pico de VRAM via nvidia-smi em background.** O quickstart roda em subprocesso, então
-  `torch.cuda.max_memory_allocated` do nosso processo não veria a memória dele. Amostramos
-  `memory.used` a cada 2s e guardamos o máximo. Instrumentação é best-effort: não derruba
-  o quickstart se o nvidia-smi falhar.
+- **Trabalho em disco local, artefatos no volume.** O pragmatiq usa LMDB (mmap), e mmap
+  sobre o FUSE do volume UC gera SIGBUS. Logo o quickstart/treino roda em disco local
+  efêmero (`/local_disk0` ou `/tmp`) e só `runs/` + medições são copiados para o volume.
+  (Corrige a decisão inicial, que rodava dentro do volume — ver incidente abaixo.)
+- **Resolução do caminho sem hardcode.** `volume_path.py` descobre o volume por glob;
+  funcionou no run. Fallback por `POC_VOLUME_PATH`.
+- **Pico de VRAM via nvidia-smi em background.** best-effort, não derruba o quickstart.
 
 ## Comandos para VOCÊ rodar
 
@@ -30,15 +28,35 @@ databricks bundle deploy --target dev
 databricks bundle run w2_smoke --target dev
 ```
 
-## Resultado do run (PREENCHER após rodar)
+## Incidente e fix (2025-12-21)
 
-- [ ] `run` SUCCESS/FAILED?
-- [ ] `volume_path.py` resolveu o caminho? (ou precisou de POC_VOLUME_PATH)
-- [ ] quickstart rodou fim-a-fim (gerou dados → tokenizer → pré-treino → embeddings → probe)?
-- [ ] **wall_clock_s**: `____`
-- [ ] **vram_peak_mib**: `____` (comparar com ~22 GiB úteis da W1)
-- [ ] probe rodou? ROC-AUC/PR-AUC do probe e do baseline (do stdout do quickstart)
-- [ ] `runs/` persistiu no volume?
+**Run `731901139325400` FALHOU: `Bus error (core dumped)`, exit 135**, após tokenizar
+2000 users com sucesso, na hora de gravar/mapear os dados.
+
+- **Causa-raiz**: o pragmatiq usa **LMDB** para os dados tokenizados, e o LMDB faz **mmap**
+  do arquivo de banco. O volume UC é um **FUSE mount**, e `mmap` sobre FUSE gera `SIGBUS`
+  (bug clássico — confirmado em [bazil/fuse#202](https://github.com/bazil/fuse/issues/202)
+  e no sintoma idêntico do log). Minha decisão de rodar o quickstart com `cwd` dentro do
+  volume (`cd $VOL/w2_smoke`) foi o gatilho.
+- **Fix**: rodar o quickstart em **disco local efêmero** (`/local_disk0` se existir, senão
+  `/tmp`) — filesystem real, mmap funciona — e **copiar só runs/ + medições** para o
+  volume no fim. O volume guarda o que precisa sobreviver, não o banco LMDB ativo.
+- O `volume_path.py` funcionou (resolveu `/Volumes/workspace/dev_<user>_pragma_poc/artifacts`);
+  o problema não era resolução de caminho, era o filesystem.
+
+### Aprendizado crítico para W3/W5
+
+Treino e checkpoints do pragmatiq também tocam disco. Regra geral desta POC: **todo I/O
+pesado/mmap roda em disco local**, e o volume recebe cópias dos artefatos. Para o **resume
+(W5)** sobreviver a uma interrupção, o checkpoint precisa ser **copiado para o volume
+periodicamente** (não só no fim), já que o disco local morre com o compute.
+
+## O que deu certo antes da falha
+
+- Install do pragmatiq: 6.9s (consistente com W1).
+- Tokenizer fit: 34 batches em 38s; vocab=1642 (1167 bpe), 37 keys.
+- Tokenização: 2000 users em 122s (~16 user/s).
+- `volume_path.py` resolveu o caminho corretamente.
 
 ## Itens [VALIDAR] que esta wave fecha
 
