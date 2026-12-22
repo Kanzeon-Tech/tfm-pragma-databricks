@@ -89,12 +89,12 @@
 
 **Gate**: run interrompido retoma do checkpoint; estado e determinismo conforme README.
 
-- [ ] **T5.1** `scripts/resume.sh`: inicia pretrain, interrompe (ex.: cancelar run após N steps com checkpoint no volume), depois `pragmatiq pretrain ... --resume auto`. _(R5.1)_
-- [ ] **T5.2** `resources/w5_resume.job.yml` com checkpoints em `/Volumes/.../checkpoints`. _(design §6)_
-- [ ] **T5.3** Rodar run contínuo de referência (mesma seed) para comparar a curva de loss/step. _(R5.2)_
-- [ ] **T5.4** Comparar contínuo vs retomado; registrar. Explicitar: fp32 determinístico é bit-exato; bf16 é só ~1e-3 (README *Determinism*). _(R5.2)_
-- [ ] **T5.5** `docs/measurements/w5_resume.md`: evidência de que o resume preserva estado + nota de determinismo + data.
-- [ ] **T5.6** `docs/waves/w5_resume.md`: log narrativo da wave. _(design §1.2)_
+- [x] **T5.1** `scripts/w5_resume.sh`: inicia pretrain, interrompe (kill após checkpoint existir), depois `pragmatiq pretrain ... --resume auto`. _(R5.1)_
+- [x] **T5.2** `resources/w5_resume.job.yml` — checkpoints em disco local (FUSE não aceita mmap); artefatos copiados ao volume. _(design §6)_
+- [x] **T5.3** Run contínuo de referência (mesma seed/config) para comparar a curva de loss/step. _(R5.2)_ — `w5_cont` no mesmo script; `compare_runs.py` + 3 testes.
+- [x] **T5.4** Comparar contínuo vs retomado; registrar. Explicitar: fp32 determinístico é bit-exato; bf16 é só ~1e-3 (README *Determinism*). _(R5.2)_ — **bit-exato** (diff 0.0).
+- [x] **T5.5** `docs/measurements/w5_resume.md`: evidência de que o resume preserva estado + nota de determinismo + data. — feito.
+- [x] **T5.6** `docs/waves/w5_resume.md`: log narrativo da wave. _(design §1.2)_ — estrutura pronta; resultado a preencher.
 
 ---
 

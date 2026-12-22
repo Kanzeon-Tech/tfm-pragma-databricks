@@ -23,7 +23,7 @@ Alinhado à sua regra de waves — cada wave deixa o sistema deployável e é um
 | **W2** | Smoke test (R2): quickstart rápido | ✅ **concluída** — pipeline fim-a-fim OK (342s, bf16, probe completa); fix FUSE/mmap → disco local |
 | **W3** | Baseline (R3): `small`, `medium`, maior preset que cabe | ✅ **concluída** — small 3.84M/145k tok-s/0.94GB · medium 79.7M/39k tok-s/7.19GB · large OOM → maior que cabe = medium |
 | **W4** | Alavancas (R4): bf16/fp32, flash/SDPA, token_budget, grad_accum | ✅ **concluída** — bf16 ~2× fp32; ga4 +41% tok/s; tb8192 −47% VRAM; flash economiza VRAM; large não cabe estável |
-| **W5** | Checkpoint/resume (R5) | Resume preserva estado; nota de determinismo |
+| **W5** | Checkpoint/resume (R5) | ✅ **concluída** — resume **bit-exato** (max_abs_loss_diff 0.0) em fp32 determinístico |
 | **W6** | Avaliação (R6) + comparação conceitual (R7) + relatório (R8) | Relatório final com [VALIDAR] resolvidos/pendentes |
 
 W0 é o gate que valida o maior risco (`ai_runtime_task` no Free Edition) antes de construir o resto. As waves seguintes se apoiam nos números medidos em W1, não em suposições.
