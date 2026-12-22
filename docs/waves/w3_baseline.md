@@ -55,24 +55,39 @@ Se falhar no meio, **rerun** do mesmo job pula o que já foi persistido no volum
   `validate`/`ruff`/`pytest` OK após o ajuste. Pela idempotência, o rerun pula o prepare
   (já no volume) e vai direto aos treinos.
 
-## Resultado (PREENCHER após os runs)
+## Resultado (small + medium — SUCCESS 2025-12-21)
 
-### w3_data
-- [ ] gerou 10k users + tokenizou? tempo? vocab/keys?
+Run `1084855651455566` **SUCCESS**. Idempotência funcionou: prepare pulado (dados do run
+anterior). Medições completas em `docs/measurements/w3_baseline.md`.
 
-### small / medium (por preset)
-- [ ] n_params exato (small ~9.1M, medium ~94M esperados)
-- [ ] tokens/s (mediana estável) e máx
-- [ ] pico VRAM (GB) — comparar com ~22 GiB úteis
-- [ ] tempo por step / wall clock
-- [ ] loss (primeiro → último)
+| | small | medium |
+|---|---|---|
+| n_params | 3.839.808 | 79.687.680 |
+| tokens/s (mediana estável) | 145.254 | 39.389 |
+| pico VRAM | 0.94 GB | 7.19 GB |
+| loss (150 steps) | 7.14 → 4.78 | 7.21 → 3.80 |
+| wall clock | 43 s | 66 s |
 
-### Conclusão
-- [ ] maior preset que cabe na A10G e por quê (memória: params + optim + ativações; token_budget; seq len)
-- [ ] definição explícita de tokens/s usada (= `tokens_per_sec_window` do pragmatiq)
+- **n_params menores que o nominal do README** (9.1M/94M) porque nosso vocab é **1289**
+  (vs ~28k): a embedding table tied escala com `vocab × dim`. Os depths batem com o README.
+- **mlflow_pump funcionou**: loss/tok/s ao vivo no MLflow durante o treino.
 
-## Itens [VALIDAR] que esta wave fecha
+### large — tentativa adicionada (premissa aprovada)
 
-- n_params reais por preset — pendente dos runs.
-- throughput/VRAM de small e medium na A10G — pendente.
-- large cabe? — avaliado só se small/medium couberem com folga (premissa aprovada).
+small e medium couberam com folga (0.94 e 7.19 de ~22 GiB), então adicionei o preset
+**large** ao orquestrador (`poc/configs/pretrain.large.yaml`). O script tenta large e, se
+der OOM/erro, registra como medição (`w3_large/FAILED.txt`) sem perder small/medium.
+Rode `w3_baseline` de novo: a idempotência pula small/medium (já no volume) e roda só large.
+
+```bash
+databricks bundle deploy --target dev
+databricks bundle run w3_baseline --target dev   # roda só o large (resto pulado)
+```
+
+### Gate da W3: PASSOU para small/medium. large pendente de 1 run.
+
+## Itens [VALIDAR] desta wave
+
+- n_params reais por preset — **fechado** (small 3.84M, medium 79.7M; menores por vocab 1289).
+- throughput/VRAM de small e medium na A10G — **fechado** (medido).
+- large cabe? — **pendente**: tentativa adicionada; rode `w3_baseline` mais uma vez.

@@ -68,8 +68,19 @@ train_preset() {
   echo "=== [train] $run_name persistido em $dest ==="
 }
 
-# --- Etapa 2 e 3: small, depois medium ---
+# --- Etapa 2, 3 e 4: small, medium, depois large ---
 train_preset small  w3_small  poc/configs/pretrain.small.yaml
 train_preset medium w3_medium poc/configs/pretrain.medium.yaml
+
+# large: só tentado porque small/medium couberam com folga. Se der OOM/erro, registramos
+# como medição e seguimos — small/medium já estão persistidos e não devem ser perdidos.
+echo "=== [train] large (w3_large) — tentativa (pode dar OOM) ==="
+if train_preset large w3_large poc/configs/pretrain.large.yaml; then
+  echo "=== [train] large coube na A10G ==="
+else
+  echo "=== [train] large FALHOU (provável OOM) — registrado como medição ==="
+  mkdir -p "$VOL/w3_large"
+  echo "large: FAILED (ver log da task; provável OOM na A10G ~22 GiB)" > "$VOL/w3_large/FAILED.txt"
+fi
 
 echo "=== W3 baseline concluída ==="
